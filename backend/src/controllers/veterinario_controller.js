@@ -2,6 +2,7 @@
 import Veterinario from "../models/Veterinario.js"
 import { sendMailToRecoveryPassword, sendMailToRegister } from "../helpers/sendMail.js"
 import { crearTokenJWT } from "../middlewares/JWT.js"
+import mongoose from "mongoose"
 
 
 
@@ -176,6 +177,37 @@ const perfil  = (req,res) => {
     }
 }
 
+const actualizarPerfil = async (req,res) => {
+    try {
+        // Paso 1
+        const {id} = req.params
+        const {nombre, apellido, direccion, celular, email} = req.body
+
+        // Paso 2
+        if ( !mongoose.Types.ObjectId.isValid(id)) return res.status(400).json({msg: `ID Invalido ${id}`})
+        const veterinarioBDD = await Veterinario.findById(id)
+        if(!veterinarioBDD) return res.status(404).json({msg: `No existe el veterinario con el ID ${id}`})
+        
+        if (Object.values(req.body).includes(" ")) return res.status(400).json({msg: "Debes llenar todos los campos"})   
+        
+        if(veterinarioBDD.email !== email) return res.status(400).json({msg: `Ya existe un correo registrado`})
+
+        // Paso 3
+        veterinarioBDD.nombre = nombre ?? veterinarioBDD.nombre 
+        veterinarioBDD.apellido = apellido ?? veterinarioBDD.apellido
+        veterinarioBDD.direccion = direccion ?? veterinarioBDD.direccion 
+        veterinarioBDD.celular = celular ?? veterinarioBDD.celular 
+        veterinarioBDD.email = email ?? veterinarioBDD.email
+        await veterinarioBDD.save() 
+
+        // Paso 4    
+        res.status(200).json(veterinarioBDD)  
+
+    } catch (error) {
+        res.status(500).json({ msg: `❌ Error en el servidor - ${error}` })
+    }
+}
+
 
 export {
     registro,
@@ -184,5 +216,6 @@ export {
     comprobarTokenPasword,
     crearNuevoPassword,
     login,
-    perfil
+    perfil,
+    actualizarPerfil
 }
